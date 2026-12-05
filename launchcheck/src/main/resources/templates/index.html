@@ -306,34 +306,7 @@
                 <span id="runningNote" class="running-note">Discovering endpoints and running staged load test (6 stages
                     × 5s)...</span>
                 <button id="submitBtn" type="submit" class="btn btn-primary">Auto-Detect &amp; Run LaunchCheck</button>
-        </form>
-
-        <div class="card" th:if="${recentRuns != null and !#lists.isEmpty(recentRuns)}">
-            <h3 style="margin-top: 0;">Recent Runs</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Run ID</th>
-                        <th>Target</th>
-                        <th>Expected Users</th>
-                        <th>Verdict</th>
-                        <th>Breaking Point</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="r : ${recentRuns}">
-                        <td><a th:href="@{'/report/' + ${r.id()}}" th:text="${#strings.abbreviate(r.id(), 14)}"></a>
-                        </td>
-                        <td th:text="${r.input().baseUrl()}"></td>
-                        <td th:text="${r.loadProfile().expectedConcurrent()}"></td>
-                        <td th:text="${r.verdict().statusLabel()}"></td>
-                        <td
-                            th:text="${r.verdict().breakingPointUsers() == -1 ? 'Not reached' : r.verdict().breakingPointUsers() + ' users'}">
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+            </div>
         </form>
 
         <div class="card" th:if="${recentRuns != null and !#lists.isEmpty(recentRuns)}">
