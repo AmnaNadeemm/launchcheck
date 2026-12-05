@@ -89,6 +89,23 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 0.86rem;
         }
+        .change-box {
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+        .limit-box {
+            background: rgba(245, 158, 11, 0.09);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: #fde68a;
+        }
         .formula {
             color: var(--accent);
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -105,6 +122,7 @@
             <h1 style="margin: 0;">LaunchCheck Report</h1>
             <div style="color: var(--muted); font-size: 0.88rem;">
                 Target: <code th:text="${run.input().baseUrl()}"></code> |
+                Discovery: <code th:text="${run.discovery().strategy()}"></code> |
                 Run ID: <code th:text="${run.id()}"></code>
             </div>
         </div>
@@ -137,10 +155,63 @@
     </div>
 
     <div class="card">
-        <h2 style="margin-top: 0;">Explanation &amp; Fix Prompts</h2>
+        <h2 style="margin-top: 0;">Agent Diagnosis, Changes Needed &amp; Limitations</h2>
         <p th:text="${run.explanation().summary()}"></p>
-        <h4 style="margin-bottom: 6px; color: var(--muted);">Recommended Fix Prompts</h4>
+
+        <h4 style="margin-bottom: 6px; color: var(--muted);">What Needs to Change (Proposed Solutions)</h4>
+        <div th:each="change : ${run.explanation().proposedChanges()}" class="change-box" th:text="${change}"></div>
+
+        <h4 style="margin: 18px 0 6px; color: var(--muted);">Actionable Fix Prompts</h4>
         <div th:each="prompt : ${run.explanation().fixPrompts()}" class="prompt-box" th:text="${prompt}"></div>
+
+        <h4 style="margin: 18px 0 6px; color: var(--muted);">Limitations</h4>
+        <div th:each="limit : ${run.explanation().limitations()}" class="limit-box" th:text="${limit}"></div>
+    </div>
+
+    <div class="card">
+        <h2 style="margin-top: 0;">Detected Endpoints &amp; Agent Weighting</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Inferred Payload</th>
+                <th>Weight</th>
+                <th>Source</th>
+                <th>Rationale</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${run.discovery().detected()}">
+                <td><strong th:text="${d.target().method()}"></strong></td>
+                <td><code th:text="${d.target().path()}"></code></td>
+                <td><code th:text="${d.target().body().isEmpty() ? '-' : d.target().body()}"></code></td>
+                <td th:text="${d.target().weight()}"></td>
+                <td style="font-size: 0.82rem;" th:text="${d.source()}"></td>
+                <td style="font-size: 0.82rem; color: var(--muted);" th:text="${d.rationale()}"></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <div th:if="${!#lists.isEmpty(run.discovery().skipped())}" style="margin-top: 16px;">
+            <h4 style="margin-bottom: 6px; color: var(--muted);">Skipped Endpoints</h4>
+            <table>
+                <thead>
+                <tr>
+                    <th>Method</th>
+                    <th>Path</th>
+                    <th>Reason</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="s : ${run.discovery().skipped()}">
+                    <td th:text="${s.method()}"></td>
+                    <td><code th:text="${s.path()}"></code></td>
+                    <td style="color: var(--muted);" th:text="${s.reason()}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <div class="card">

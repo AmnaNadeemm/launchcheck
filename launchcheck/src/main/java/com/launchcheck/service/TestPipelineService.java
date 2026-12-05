@@ -2,7 +2,10 @@ package com.launchcheck.service;
 
 import com.launchcheck.ai.AiExplainer;
 import com.launchcheck.analysis.VerdictEngine;
+import com.launchcheck.discovery.EndpointDiscoveryAgent;
 import com.launchcheck.model.BusinessInput;
+import com.launchcheck.model.DiscoveryReport;
+import com.launchcheck.model.EndpointTarget;
 import com.launchcheck.model.Explanation;
 import com.launchcheck.model.LoadProfile;
 import com.launchcheck.model.StageResult;
@@ -21,6 +24,7 @@ import java.util.UUID;
 public class TestPipelineService {
 
     private final TargetGuard targetGuard;
+    private final EndpointDiscoveryAgent discoveryAgent;
     private final LoadProfileCalculator profileCalculator;
     private final LoadRunner loadRunner;
     private final VerdictEngine verdictEngine;
@@ -29,6 +33,7 @@ public class TestPipelineService {
 
     public TestPipelineService(
             TargetGuard targetGuard,
+            EndpointDiscoveryAgent discoveryAgent,
             LoadProfileCalculator profileCalculator,
             LoadRunner loadRunner,
             VerdictEngine verdictEngine,
@@ -36,6 +41,7 @@ public class TestPipelineService {
             ReportStore reportStore
     ) {
         this.targetGuard = targetGuard;
+        this.discoveryAgent = discoveryAgent;
         this.profileCalculator = profileCalculator;
         this.loadRunner = loadRunner;
         this.verdictEngine = verdictEngine;
@@ -44,29 +50,45 @@ public class TestPipelineService {
     }
 
     /**
-     * Pipeline: guard -> calculate -> run -> evaluate -> explain -> store.
+     * Pipeline: guard -> discover -> calculate -> run -> evaluate -> explain -> store.
      */
     public TestRun run(BusinessInput input) {
         if (input == null) {
             throw new IllegalArgumentException("BusinessInput must not be null.");
         }
         targetGuard.assertAllowed(input.baseUrl());
-        if (input.endpoints() == null || input.endpoints().isEmpty()) {
-            throw new IllegalArgumentException("At least one endpoint target is required.");
+
+        DiscoveryReport discovery = discoveryAgent.discover(
+                input.baseUrl(),
+                input.sourcePath(),
+                input.endpoints()
+        );
+        List<EndpointTarget> targets = discovery.targets();
+        if (targets.isEmpty()) {
+            throw new IllegalArgumentException("No testable endpoints were discovered for " + input.baseUrl());
         }
 
-        LoadProfile profile = profileCalculator.calculate(input);
-        List<StageResult> stageResults = loadRunner.run(input.baseUrl(), input.endpoints(), profile.stages());
-        Verdict verdict = verdictEngine.evaluate(stageResults, input, profile);
-        Explanation explanation = aiExplainer.explain(verdict, profile);
+        BusinessInput resolvedInput = new BusinessInput(
+                input.baseUrl(),
+                input.registeredUsers(),
+                input.peakPercent(),
+                targets,
+                input.sourcePath()
+        );
+
+        LoadProfile profile = profileCalculator.calculate(resolvedInput);
+        List<StageResult> stageResults = loadRunner.run(resolvedInput.baseUrl(), targets, profile.stages());
+        Verdict verdict = verdictEngine.evaluate(stageResults, resolvedInput, profile);
+        Explanation explanation = aiExplainer.explain(verdict, profile, discovery);
 
         TestRun testRun = new TestRun(
                 UUID.randomUUID().toString(),
                 Instant.now(),
-                input,
+                resolvedInput,
                 profile,
                 verdict,
-                explanation
+                explanation,
+                discovery
         );
         reportStore.save(testRun);
         return testRun;

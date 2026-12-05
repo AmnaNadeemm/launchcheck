@@ -32,7 +32,8 @@ class LoadProfileCalculatorTest {
 
         assertEquals(List.of(10, 25, 50, 100, 150, 200),
                 profile.stages().stream().map(LoadStage::concurrentUsers).toList());
-        assertTrue(profile.stages().stream().allMatch(s -> s.durationSeconds() == 10));
+        assertTrue(profile.stages().stream().allMatch(s -> s.durationSeconds() == LoadProfileCalculator.STAGE_DURATION_SECONDS));
+        assertEquals(5, LoadProfileCalculator.STAGE_DURATION_SECONDS);
         assertTrue(profile.formulaText().contains("100"));
     }
 

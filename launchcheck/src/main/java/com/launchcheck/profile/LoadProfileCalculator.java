@@ -13,7 +13,7 @@ import java.util.List;
 public class LoadProfileCalculator {
 
     private static final int[] STAGE_PERCENTAGES = {10, 25, 50, 100, 150, 200};
-    private static final int STAGE_DURATION_SECONDS = 10;
+    public static final int STAGE_DURATION_SECONDS = 5;
 
     private final TargetGuard targetGuard;
 

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
+
 <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>LaunchCheck — Pre-Launch Readiness Tester</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LaunchCheck — Autonomous Pre-Launch Readiness Tester</title>
     <style>
         :root {
             --bg: #0f172a;
@@ -16,7 +17,11 @@
             --danger: #ef4444;
             --warn: #f59e0b;
         }
-        * { box-sizing: border-box; }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -24,9 +29,23 @@
             color: var(--text);
             line-height: 1.5;
         }
-        .container { max-width: 960px; margin: 0 auto; padding: 32px 20px; }
-        h1 { margin: 0 0 8px; font-size: 2rem; }
-        .subtitle { color: var(--muted); margin: 0 0 24px; }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 32px 20px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin: 0 0 24px;
+        }
+
         .card {
             background: var(--card);
             border: 1px solid var(--border);
@@ -34,15 +53,27 @@
             padding: 24px;
             margin-bottom: 24px;
         }
+
         .safety-banner {
             background: rgba(245, 158, 11, 0.12);
             border: 1px solid var(--warn);
             color: #fde68a;
             padding: 12px 16px;
             border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.92rem;
+        }
+
+        .agent-banner {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid var(--accent);
+            color: #bae6fd;
+            padding: 12px 16px;
+            border-radius: 8px;
             margin-bottom: 20px;
             font-size: 0.92rem;
         }
+
         .error-banner {
             background: rgba(239, 68, 68, 0.15);
             border: 1px solid var(--danger);
@@ -51,14 +82,19 @@
             border-radius: 8px;
             margin-bottom: 20px;
         }
+
         .grid-3 {
             display: grid;
             grid-template-columns: 2fr 1fr 1fr;
             gap: 16px;
         }
+
         @media (max-width: 720px) {
-            .grid-3 { grid-template-columns: 1fr; }
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
         }
+
         label {
             display: block;
             font-size: 0.85rem;
@@ -66,7 +102,9 @@
             color: var(--muted);
             margin-bottom: 6px;
         }
-        input, select {
+
+        input,
+        select {
             width: 100%;
             padding: 10px 12px;
             border-radius: 8px;
@@ -75,6 +113,7 @@
             color: var(--text);
             font-size: 0.95rem;
         }
+
         .formula-box {
             margin-top: 16px;
             padding: 12px 14px;
@@ -85,9 +124,41 @@
             font-size: 0.86rem;
             color: var(--accent);
         }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
-        th { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; }
+
+        details {
+            margin-top: 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            background: rgba(15, 23, 42, 0.45);
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            font-size: 0.82rem;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
         .btn {
             display: inline-block;
             border: none;
@@ -97,136 +168,231 @@
             font-size: 0.95rem;
             cursor: pointer;
         }
-        .btn-primary { background: var(--accent); color: #0f172a; }
-        .btn-primary:hover { background: var(--accent-hover); }
-        .btn-secondary { background: #334155; color: var(--text); padding: 8px 14px; font-size: 0.85rem; }
-        .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 8px 12px; font-size: 0.85rem; }
-        .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; gap: 12px; }
-        .running-note { color: var(--muted); font-size: 0.88rem; display: none; }
-        a { color: var(--accent); text-decoration: none; }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0f172a;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: var(--text);
+            padding: 8px 14px;
+            font-size: 0.85rem;
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-top: 20px;
+            gap: 12px;
+        }
+
+        .running-note {
+            color: var(--muted);
+            font-size: 0.88rem;
+            display: none;
+        }
+
+        a {
+            color: var(--accent);
+            text-decoration: none;
+        }
     </style>
 </head>
+
 <body>
-<div class="container">
-    <h1>LaunchCheck</h1>
-    <p class="subtitle">Pre-launch load readiness tester with deterministic bottleneck diagnosis and AI fix prompts.</p>
+    <div class="container">
+        <h1>LaunchCheck</h1>
+        <p class="subtitle">Autonomous pre-launch load tester: auto-detects endpoints, diagnoses bottlenecks, proposes
+            code changes, and states limitations.</p>
 
-    <div class="safety-banner">
-        <strong>Safety Guard Active:</strong> Targets are restricted to <code>localhost</code> or <code>127.0.0.1</code> only,
-        and concurrent virtual users are capped at <strong>500</strong>. Each of the 6 stages runs for 10 seconds per endpoint.
-    </div>
-
-    <div th:if="${error}" class="error-banner" th:text="${error}"></div>
-
-    <form id="runForm" th:action="@{/run}" th:object="${form}" method="post" class="card">
-        <div class="grid-3">
-            <div>
-                <label for="baseUrl">Target Base URL (localhost / 127.0.0.1)</label>
-                <input id="baseUrl" type="text" th:field="*{baseUrl}" required/>
-            </div>
-            <div>
-                <label for="registeredUsers">Registered Users</label>
-                <input id="registeredUsers" type="number" min="1" th:field="*{registeredUsers}" required/>
-            </div>
-            <div>
-                <label for="peakPercent">Expected Peak (%)</label>
-                <input id="peakPercent" type="number" step="0.5" min="0.1" max="100" th:field="*{peakPercent}" required/>
-            </div>
+        <div class="safety-banner">
+            <strong>Safety Guard Active:</strong> Targets are restricted to <code>localhost</code> or
+            <code>127.0.0.1</code> only,
+            and concurrent virtual users are capped at <strong>500</strong>. Each of the 6 stages runs for 5 seconds
+            across all endpoints concurrently (split by weight).
         </div>
 
-        <div id="formulaPreview" class="formula-box"></div>
-
-        <h3 style="margin: 24px 0 6px;">Endpoints to Test</h3>
-        <table id="endpointsTable">
-            <thead>
-            <tr>
-                <th style="width: 110px;">Method</th>
-                <th>Path</th>
-                <th>JSON Body (optional)</th>
-                <th style="width: 90px;">Weight</th>
-                <th style="width: 80px;">Action</th>
-            </tr>
-            </thead>
-            <tbody id="endpointsBody">
-            <tr th:each="ep, stat : *{endpoints}">
-                <td>
-                    <select th:name="|endpoints[${stat.index}].method|">
-                        <option value="GET" th:selected="${ep.method == 'GET'}">GET</option>
-                        <option value="POST" th:selected="${ep.method == 'POST'}">POST</option>
-                        <option value="PUT" th:selected="${ep.method == 'PUT'}">PUT</option>
-                        <option value="DELETE" th:selected="${ep.method == 'DELETE'}">DELETE</option>
-                    </select>
-                </td>
-                <td><input type="text" th:name="|endpoints[${stat.index}].path|" th:value="${ep.path}" required/></td>
-                <td><input type="text" th:name="|endpoints[${stat.index}].body|" th:value="${ep.body}"/></td>
-                <td><input type="number" min="1" max="10" th:name="|endpoints[${stat.index}].weight|" th:value="${ep.weight}" required/></td>
-                <td><button type="button" class="btn btn-danger" onclick="removeRow(this)">Remove</button></td>
-            </tr>
-            </tbody>
-        </table>
-
-        <div class="actions">
-            <button type="button" class="btn btn-secondary" onclick="addRow()">+ Add Endpoint</button>
-            <div>
-                <span id="runningNote" class="running-note">Running staged load test (6 stages × 10s per endpoint)...</span>
-                <button id="submitBtn" type="submit" class="btn btn-primary">Run LaunchCheck</button>
-            </div>
+        <div class="agent-banner">
+            <strong>Auto-Discovery Enabled:</strong> You do not need to enter endpoints manually. LaunchCheck probes
+            <code>/v3/api-docs</code>, <code>/openapi.json</code>, <code>/actuator/mappings</code>, or inspects your
+            local Spring source
+            to detect routes, synthesize test payloads, assign critical-flow weights, and resolve fixes.
         </div>
-    </form>
 
-    <div class="card" th:if="${recentRuns != null and !#lists.isEmpty(recentRuns)}">
-        <h3 style="margin-top: 0;">Recent Runs</h3>
-        <table>
-            <thead>
-            <tr>
-                <th>Run ID</th>
-                <th>Target</th>
-                <th>Expected Users</th>
-                <th>Verdict</th>
-                <th>Breaking Point</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="r : ${recentRuns}">
-                <td><a th:href="@{'/report/' + ${r.id()}}" th:text="${#strings.abbreviate(r.id(), 14)}"></a></td>
-                <td th:text="${r.input().baseUrl()}"></td>
-                <td th:text="${r.loadProfile().expectedConcurrent()}"></td>
-                <td th:text="${r.verdict().statusLabel()}"></td>
-                <td th:text="${r.verdict().breakingPointUsers() == -1 ? 'Not reached' : r.verdict().breakingPointUsers() + ' users'}"></td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
+        <div th:if="${error}" class="error-banner" th:text="${error}"></div>
 
-<script>
-    function updateFormulaPreview() {
-        const users = parseFloat(document.getElementById('registeredUsers').value) || 0;
-        const pct = parseFloat(document.getElementById('peakPercent').value) || 0;
-        const expected = Math.max(1, Math.round(users * pct / 100));
-        const stages = [10, 25, 50, 100, 150, 200]
-            .map(p => `${p}% (${Math.min(500, Math.max(1, Math.round(expected * p / 100)))})`)
-            .join(', ');
-        document.getElementById('formulaPreview').textContent =
-            `expectedConcurrent = max(1, round(${users} × ${pct}% / 100)) = ${expected} users | Stages (10s each, cap 500): ${stages}`;
-    }
+        <form id="runForm" th:action="@{/run}" th:object="${form}" method="post" class="card">
+            <div class="grid-3">
+                <div>
+                    <label for="baseUrl">Target Base URL (localhost / 127.0.0.1)</label>
+                    <input id="baseUrl" type="text" th:field="*{baseUrl}" required />
+                </div>
+                <div>
+                    <label for="registeredUsers">Registered Users</label>
+                    <input id="registeredUsers" type="number" min="1" th:field="*{registeredUsers}" required />
+                </div>
+                <div>
+                    <label for="peakPercent">Expected Peak (%)</label>
+                    <input id="peakPercent" type="number" step="0.5" min="0.1" max="100" th:field="*{peakPercent}"
+                        required />
+                </div>
+            </div>
 
-    function reindexRows() {
-        const rows = document.querySelectorAll('#endpointsBody tr');
-        rows.forEach((row, idx) => {
-            row.querySelector('select').name = `endpoints[${idx}].method`;
-            const inputs = row.querySelectorAll('input');
-            inputs[0].name = `endpoints[${idx}].path`;
-            inputs[1].name = `endpoints[${idx}].body`;
-            inputs[2].name = `endpoints[${idx}].weight`;
-        });
-    }
+            <div style="margin-top: 16px;">
+                <label for="sourcePath">Local Source Path (optional — leave blank to auto-detect via OpenAPI, Actuator,
+                    or matching local workspace)</label>
+                <input id="sourcePath" type="text" th:field="*{sourcePath}"
+                    placeholder="/path/to/target-app (optional)" />
+            </div>
 
-    function addRow() {
-        const tbody = document.getElementById('endpointsBody');
-        const idx = tbody.querySelectorAll('tr').length;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+            <div id="formulaPreview" class="formula-box"></div>
+
+            <details>
+                <summary>Optional: Manual Endpoint Overrides (leave empty for automatic agent discovery)</summary>
+                <p style="font-size: 0.84rem; color: var(--muted); margin: 8px 0 0;">
+                    Only add rows here if you want to override automatic endpoint discovery.
+                </p>
+                <table id="endpointsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 110px;">Method</th>
+                            <th>Path</th>
+                            <th>JSON Body (optional)</th>
+                            <th style="width: 90px;">Weight</th>
+                            <th style="width: 80px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="endpointsBody">
+                        <tr th:each="ep, stat : *{endpoints}">
+                            <td>
+                                <select th:name="|endpoints[${stat.index}].method|">
+                                    <option value="GET" th:selected="${ep.method == 'GET'}">GET</option>
+                                    <option value="POST" th:selected="${ep.method == 'POST'}">POST</option>
+                                    <option value="PUT" th:selected="${ep.method == 'PUT'}">PUT</option>
+                                    <option value="DELETE" th:selected="${ep.method == 'DELETE'}">DELETE</option>
+                                </select>
+                            </td>
+                            <td><input type="text" th:name="|endpoints[${stat.index}].path|" th:value="${ep.path}" />
+                            </td>
+                            <td><input type="text" th:name="|endpoints[${stat.index}].body|" th:value="${ep.body}" />
+                            </td>
+                            <td><input type="number" min="1" max="10" th:name="|endpoints[${stat.index}].weight|"
+                                    th:value="${ep.weight}" /></td>
+                            <td><button type="button" class="btn btn-danger" onclick="removeRow(this)">Remove</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="margin-top: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="addRow()">+ Add Manual Override</button>
+                </div>
+            </details>
+
+            <div class="actions">
+                <span id="runningNote" class="running-note">Discovering endpoints and running staged load test (6 stages
+                    × 5s)...</span>
+                <button id="submitBtn" type="submit" class="btn btn-primary">Auto-Detect &amp; Run LaunchCheck</button>
+        </form>
+
+        <div class="card" th:if="${recentRuns != null and !#lists.isEmpty(recentRuns)}">
+            <h3 style="margin-top: 0;">Recent Runs</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Run ID</th>
+                        <th>Target</th>
+                        <th>Expected Users</th>
+                        <th>Verdict</th>
+                        <th>Breaking Point</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r : ${recentRuns}">
+                        <td><a th:href="@{'/report/' + ${r.id()}}" th:text="${#strings.abbreviate(r.id(), 14)}"></a>
+                        </td>
+                        <td th:text="${r.input().baseUrl()}"></td>
+                        <td th:text="${r.loadProfile().expectedConcurrent()}"></td>
+                        <td th:text="${r.verdict().statusLabel()}"></td>
+                        <td
+                            th:text="${r.verdict().breakingPointUsers() == -1 ? 'Not reached' : r.verdict().breakingPointUsers() + ' users'}">
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        </form>
+
+        <div class="card" th:if="${recentRuns != null and !#lists.isEmpty(recentRuns)}">
+            <h3 style="margin-top: 0;">Recent Runs</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Run ID</th>
+                        <th>Target</th>
+                        <th>Discovery</th>
+                        <th>Expected Users</th>
+                        <th>Verdict</th>
+                        <th>Breaking Point</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r : ${recentRuns}">
+                        <td><a th:href="@{'/report/' + ${r.id()}}" th:text="${#strings.abbreviate(r.id(), 14)}"></a>
+                        </td>
+                        <td th:text="${r.input().baseUrl()}"></td>
+                        <td th:text="${r.discovery().strategy()}"></td>
+                        <td th:text="${r.loadProfile().expectedConcurrent()}"></td>
+                        <td th:text="${r.verdict().statusLabel()}"></td>
+                        <td
+                            th:text="${r.verdict().breakingPointUsers() == -1 ? 'Not reached' : r.verdict().breakingPointUsers() + ' users'}">
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <script>
+            function updateFormulaPreview() {
+                const users = parseFloat(document.getElementById('registeredUsers').value) || 0;
+                const pct = parseFloat(document.getElementById('peakPercent').value) || 0;
+                const expected = Math.max(1, Math.round(users * pct / 100));
+                const stages = [10, 25, 50, 100, 150, 200]
+                    .map(p => `${p}% (${Math.min(500, Math.max(1, Math.round(expected * p / 100)))})`)
+                    .join(', ');
+                document.getElementById('formulaPreview').textContent =
+                    `expectedConcurrent = max(1, round(${users} × ${pct}% / 100)) = ${expected} users | Stages (5s each, cap 500): ${stages}`;
+            }
+
+            function reindexRows() {
+                const rows = document.querySelectorAll('#endpointsBody tr');
+                rows.forEach((row, idx) => {
+                    row.querySelector('select').name = `endpoints[${idx}].method`;
+                    const inputs = row.querySelectorAll('input');
+                    inputs[0].name = `endpoints[${idx}].path`;
+                    inputs[1].name = `endpoints[${idx}].body`;
+                    inputs[2].name = `endpoints[${idx}].weight`;
+                });
+            }
+
+            function addRow() {
+                const tbody = document.getElementById('endpointsBody');
+                const idx = tbody.querySelectorAll('tr').length;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
             <td>
                 <select name="endpoints[${idx}].method">
                     <option value="GET">GET</option>
@@ -235,29 +401,28 @@
                     <option value="DELETE">DELETE</option>
                 </select>
             </td>
-            <td><input type="text" name="endpoints[${idx}].path" value="/health" required/></td>
+            <td><input type="text" name="endpoints[${idx}].path" placeholder="/example"/></td>
             <td><input type="text" name="endpoints[${idx}].body" value=""/></td>
-            <td><input type="number" min="1" max="10" name="endpoints[${idx}].weight" value="1" required/></td>
+            <td><input type="number" min="1" max="10" name="endpoints[${idx}].weight" value="1"/></td>
             <td><button type="button" class="btn btn-danger" onclick="removeRow(this)">Remove</button></td>
         `;
-        tbody.appendChild(tr);
-    }
+                tbody.appendChild(tr);
+            }
 
-    function removeRow(btn) {
-        const tbody = document.getElementById('endpointsBody');
-        if (tbody.querySelectorAll('tr').length <= 1) return;
-        btn.closest('tr').remove();
-        reindexRows();
-    }
+            function removeRow(btn) {
+                btn.closest('tr').remove();
+                reindexRows();
+            }
 
-    document.getElementById('registeredUsers').addEventListener('input', updateFormulaPreview);
-    document.getElementById('peakPercent').addEventListener('input', updateFormulaPreview);
-    document.getElementById('runForm').addEventListener('submit', function () {
-        document.getElementById('submitBtn').disabled = true;
-        document.getElementById('submitBtn').textContent = 'Running...';
-        document.getElementById('runningNote').style.display = 'inline';
-    });
-    updateFormulaPreview();
-</script>
+            document.getElementById('registeredUsers').addEventListener('input', updateFormulaPreview);
+            document.getElementById('peakPercent').addEventListener('input', updateFormulaPreview);
+            document.getElementById('runForm').addEventListener('submit', function () {
+                document.getElementById('submitBtn').disabled = true;
+                document.getElementById('submitBtn').textContent = 'Detecting & Running...';
+                document.getElementById('runningNote').style.display = 'inline';
+            });
+            updateFormulaPreview();
+        </script>
 </body>
+
 </html>

@@ -2,6 +2,7 @@ package com.launchcheck.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.launchcheck.model.DiscoveryReport;
 import com.launchcheck.model.Explanation;
 import com.launchcheck.model.LoadProfile;
 import com.launchcheck.model.Verdict;
@@ -41,15 +42,21 @@ public class GeminiExplainer implements AiExplainer {
 
     @Override
     public Explanation explain(Verdict verdict, LoadProfile profile) {
+        return explain(verdict, profile, null);
+    }
+
+    @Override
+    public Explanation explain(Verdict verdict, LoadProfile profile, DiscoveryReport discovery) {
         String apiKey = System.getenv("GEMINI_API_KEY");
         if (apiKey == null || apiKey.isBlank()) {
             log.info("GEMINI_API_KEY is not set; using FallbackExplainer.");
-            return fallbackExplainer.explain(verdict, profile);
+            return fallbackExplainer.explain(verdict, profile, discovery);
         }
 
         try {
             String verdictJson = objectMapper.writeValueAsString(verdict);
-            String prompt = buildPrompt(verdictJson);
+            String discoveryJson = discovery == null ? "{}" : objectMapper.writeValueAsString(discovery);
+            String prompt = buildPrompt(verdictJson, discoveryJson);
 
             Map<String, Object> requestBody = Map.of(
                     "contents", List.of(
@@ -70,50 +77,68 @@ public class GeminiExplainer implements AiExplainer {
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 log.warn("Gemini API returned status {}; falling back.", response.statusCode());
-                return fallbackExplainer.explain(verdict, profile);
+                return fallbackExplainer.explain(verdict, profile, discovery);
             }
 
-            return parseGeminiResponse(response.body(), verdict, profile);
+            return parseGeminiResponse(response.body(), verdict, profile, discovery);
         } catch (Exception ex) {
             log.warn("Gemini API call failed ({}); using FallbackExplainer.", ex.getMessage());
-            return fallbackExplainer.explain(verdict, profile);
+            return fallbackExplainer.explain(verdict, profile, discovery);
         }
     }
 
-    private Explanation parseGeminiResponse(String rawBody, Verdict verdict, LoadProfile profile) throws Exception {
+    private Explanation parseGeminiResponse(
+            String rawBody, Verdict verdict, LoadProfile profile, DiscoveryReport discovery
+    ) throws Exception {
         JsonNode root = objectMapper.readTree(rawBody);
         JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
         if (textNode.isMissingNode() || textNode.asText().isBlank()) {
-            return fallbackExplainer.explain(verdict, profile);
+            return fallbackExplainer.explain(verdict, profile, discovery);
         }
 
         String jsonPayload = stripCodeFences(textNode.asText().trim());
         JsonNode parsed = objectMapper.readTree(jsonPayload);
         String summary = parsed.path("summary").asText("").trim();
-        List<String> fixPrompts = new ArrayList<>();
-        JsonNode promptsNode = parsed.path("fixPrompts");
-        if (promptsNode.isArray()) {
-            for (JsonNode item : promptsNode) {
-                String p = item.asText("").trim();
-                if (!p.isBlank()) {
-                    fixPrompts.add(p);
+        List<String> fixPrompts = readStringList(parsed.path("fixPrompts"));
+        List<String> proposedChanges = readStringList(parsed.path("proposedChanges"));
+        List<String> limitations = readStringList(parsed.path("limitations"));
+
+        if (summary.isBlank()) {
+            return fallbackExplainer.explain(verdict, profile, discovery);
+        }
+
+        Explanation fallback = fallbackExplainer.explain(verdict, profile, discovery);
+        return new Explanation(
+                summary,
+                fixPrompts.isEmpty() ? fallback.fixPrompts() : fixPrompts,
+                proposedChanges.isEmpty() ? fallback.proposedChanges() : proposedChanges,
+                limitations.isEmpty() ? fallback.limitations() : limitations,
+                "gemini"
+        );
+    }
+
+    private List<String> readStringList(JsonNode arrayNode) {
+        List<String> items = new ArrayList<>();
+        if (arrayNode.isArray()) {
+            for (JsonNode item : arrayNode) {
+                String val = item.asText("").trim();
+                if (!val.isBlank()) {
+                    items.add(val);
                 }
             }
         }
-
-        if (summary.isBlank()) {
-            return fallbackExplainer.explain(verdict, profile);
-        }
-        return new Explanation(summary, fixPrompts, "gemini");
+        return items;
     }
 
-    private String buildPrompt(String verdictJson) {
+    private String buildPrompt(String verdictJson, String discoveryJson) {
         return "You are analyzing a pre-launch load test report. " +
-                "Use ONLY the Verdict JSON provided below. Do NOT invent endpoints, metrics, or root causes not supported by the JSON. " +
-                "Explicitly label every claim in your summary as [OBSERVED] (for metrics/status/breakingPoint in the JSON) " +
-                "or [SUSPECTED] (for inferred causes). " +
-                "Return strict JSON with exact keys: {\"summary\": string, \"fixPrompts\": string[]}.\n\n" +
-                "Verdict JSON:\n" + verdictJson;
+                "Use ONLY the Verdict JSON and Discovery JSON provided below. " +
+                "Do NOT invent endpoints, metrics, or root causes not supported by the JSON. " +
+                "Explicitly label every claim in your summary as [OBSERVED] (for metrics, status, breakingPoint, or discovered codeInsights) " +
+                "or [SUSPECTED] (for inferred runtime causes). " +
+                "Return strict JSON with exact keys: " +
+                "{\"summary\": string, \"fixPrompts\": string[], \"proposedChanges\": string[], \"limitations\": string[]}.\n\n" +
+                "Verdict JSON:\n" + verdictJson + "\n\nDiscovery JSON:\n" + discoveryJson;
     }
 
     private static String stripCodeFences(String text) {

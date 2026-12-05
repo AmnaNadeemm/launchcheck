@@ -40,11 +40,11 @@ public class TestController {
     @PostMapping("/run")
     public String run(@ModelAttribute("form") RunForm form, Model model) {
         try {
-            List<EndpointTarget> targets = new ArrayList<>();
+            List<EndpointTarget> manualOverrides = new ArrayList<>();
             if (form.getEndpoints() != null) {
                 for (EndpointRow row : form.getEndpoints()) {
                     if (row != null && row.getPath() != null && !row.getPath().isBlank()) {
-                        targets.add(new EndpointTarget(
+                        manualOverrides.add(new EndpointTarget(
                                 row.getMethod(),
                                 row.getPath(),
                                 row.getBody(),
@@ -58,7 +58,8 @@ public class TestController {
                     form.getBaseUrl(),
                     form.getRegisteredUsers(),
                     form.getPeakPercent(),
-                    targets
+                    manualOverrides,
+                    form.getSourcePath()
             );
 
             TestRun run = pipelineService.run(input);
@@ -83,6 +84,7 @@ public class TestController {
         private String baseUrl;
         private int registeredUsers;
         private double peakPercent;
+        private String sourcePath = "";
         private List<EndpointRow> endpoints = new ArrayList<>();
 
         public static RunForm defaultForm() {
@@ -90,9 +92,7 @@ public class TestController {
             form.setBaseUrl("http://localhost:8081");
             form.setRegisteredUsers(500);
             form.setPeakPercent(10.0);
-            form.getEndpoints().add(new EndpointRow("GET", "/products", "", 2));
-            form.getEndpoints().add(new EndpointRow("GET", "/orders?userId=42", "", 2));
-            form.getEndpoints().add(new EndpointRow("POST", "/checkout", "{\"userId\":42,\"productId\":1,\"quantity\":1}", 5));
+            form.setSourcePath("");
             return form;
         }
 
@@ -118,6 +118,14 @@ public class TestController {
 
         public void setPeakPercent(double peakPercent) {
             this.peakPercent = peakPercent;
+        }
+
+        public String getSourcePath() {
+            return sourcePath;
+        }
+
+        public void setSourcePath(String sourcePath) {
+            this.sourcePath = sourcePath;
         }
 
         public List<EndpointRow> getEndpoints() {
