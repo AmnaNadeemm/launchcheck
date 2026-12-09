@@ -208,4 +208,8 @@ BSCS Data Science, KSBL Karachi
 
 ## Contributors
 
-- *(add your teammates' names here)*
+- *Anum Imran*
+- *Habiba Imtiaz*
+- *Amna Nadeem*
+- *Zainab Fatima*
+- *Mahnoor Fatima*
